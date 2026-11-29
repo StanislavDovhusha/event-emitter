@@ -11,7 +11,7 @@
 - ✅ `EventEmitter` – базова система для надсилання та прослуховування подій
 - ✅ `BehaviorEventEmitter` – аналог `BehaviorSubject`, віддає останнє значення новим підписникам
 - ✅ Оператори в стилі RxJS – `filter`, `map`, `take`, `takeWhile` через `pipe()`
-- ✅ Повна типізація та малий розмір
+- ✅ Повна типізація, малий розмір, без залежностей
 
 ## 📦 Встановлення
 
@@ -127,10 +127,14 @@ unsubscribeAll(): void
 BehaviorEventEmitter – розширює EventEmitter, зберігаючи останнє значення. Нові підписники одразу під час підписки отримують останнє надіслане значення.
 
 ```typeScript
-getValue(): T
-// Повертає останнє надіслане значення.
+constructor(value: T)
+// Створює емітер з початковим значенням.
 
+getValue(): T | undefined
+// Повертає останнє надіслане значення.
 ```
+
+Якщо поточне значення дорівнює `undefined`, воно не надсилається новим підписникам — вони чекають наступного `emit()`.
 
 ### IObservable
 
@@ -186,11 +190,36 @@ emitter
 - Помилки, викинуті в `predicate` / `project`, прокидаються у виклик `emit()` — так само, як помилки звичайного підписника.
 - Кожен виклик `subscribe()` у похідного потоку створює рівно одну підписку на вихідному емітері; відписка (або завершення `take` / `takeWhile`) видаляє її.
 
+### OperatorFunction
+
+OperatorFunction – тип будь-якого оператора: функція, яка приймає вихідний потік і повертає похідний. Можна писати власні оператори й використовувати їх у `pipe()` разом із вбудованими:
+
+```typeScript
+type OperatorFunction<T, R> = (source: IObservable<T>) => IObservable<R>;
+```
+
+```typeScript
+import { EventEmitter, OperatorFunction, take } from 'eonemitter';
+
+const emitter = new EventEmitter<number>();
+
+const double: OperatorFunction<number, number> = (source) => ({
+  subscribe: (callback) => source.subscribe((value) => callback(value * 2)),
+  subscribeOnce: (callback) => source.subscribeOnce((value) => callback(value * 2)),
+});
+
+emitter.asObservable().pipe(double, take(2)).subscribe(console.log);
+```
+
 ### ISubscription
 
 ISubscription – підписка на потік подій. Використовується, щоб відписатися вручну, коли це потрібно.
 
 ```typeScript
-  unsubscribe(): void;
-  // Скасовує підписку.
+unsubscribe(): void
+// Скасовує підписку.
 ```
+
+## 📝 Історія змін
+
+Історія релізів – у [CHANGELOG.md](https://github.com/StanislavDovhusha/event-emitter/blob/main/CHANGELOG.md) (англійською).

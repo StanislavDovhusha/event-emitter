@@ -1,5 +1,5 @@
 src/
-tsup.config.сjs
+tsup.config.cjs
 tsup.config.ts
 tsconfig.json
 vitest.config.ts

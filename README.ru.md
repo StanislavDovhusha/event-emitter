@@ -11,7 +11,7 @@
 - ✅ `EventEmitter` – базовая система для отправки и прослушивания событий
 - ✅ `BehaviorEventEmitter` – аналог `BehaviorSubject`, отдаёт последнее значение новым подписчикам
 - ✅ Операторы в стиле RxJS – `filter`, `map`, `take`, `takeWhile` через `pipe()`
-- ✅ Полная типизация и малый размер
+- ✅ Полная типизация, малый размер, без зависимостей
 
 ## 📦 Установка
 
@@ -127,10 +127,14 @@ unsubscribeAll(): void
 BehaviorEventEmitter – расширяет EventEmitter, сохраняя последнее значение. Новые подписчики сразу при подписке получают последнее отправленное значение.
 
 ```typeScript
-getValue(): T
-// Возвращает последнее отправленное значение.
+constructor(value: T)
+// Создаёт эмиттер с начальным значением.
 
+getValue(): T | undefined
+// Возвращает последнее отправленное значение.
 ```
+
+Если текущее значение равно `undefined`, оно не отправляется новым подписчикам — они ждут следующего `emit()`.
 
 ### IObservable
 
@@ -186,11 +190,36 @@ emitter
 - Ошибки, выброшенные в `predicate` / `project`, пробрасываются в вызов `emit()` — так же, как ошибки обычного подписчика.
 - Каждый вызов `subscribe()` у производного потока создаёт ровно одну подписку на исходном эмиттере; отписка (или завершение `take` / `takeWhile`) удаляет её.
 
+### OperatorFunction
+
+OperatorFunction – тип любого оператора: функция, которая принимает исходный поток и возвращает производный. Можно писать собственные операторы и использовать их в `pipe()` вместе со встроенными:
+
+```typeScript
+type OperatorFunction<T, R> = (source: IObservable<T>) => IObservable<R>;
+```
+
+```typeScript
+import { EventEmitter, OperatorFunction, take } from 'eonemitter';
+
+const emitter = new EventEmitter<number>();
+
+const double: OperatorFunction<number, number> = (source) => ({
+  subscribe: (callback) => source.subscribe((value) => callback(value * 2)),
+  subscribeOnce: (callback) => source.subscribeOnce((value) => callback(value * 2)),
+});
+
+emitter.asObservable().pipe(double, take(2)).subscribe(console.log);
+```
+
 ### ISubscription
 
 ISubscription – подписка на поток событий. Используется, чтобы отписаться вручную, когда это нужно.
 
 ```typeScript
-  unsubscribe(): void;
-  // Отменяет подписку.
+unsubscribe(): void
+// Отменяет подписку.
 ```
+
+## 📝 История изменений
+
+История релизов – в [CHANGELOG.md](https://github.com/StanislavDovhusha/event-emitter/blob/main/CHANGELOG.md) (на английском).

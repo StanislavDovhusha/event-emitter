@@ -11,7 +11,7 @@ This lightweight utility provides a simple yet powerful mechanism for handling e
 - ✅ `EventEmitter` – basic event system for emitting and listening to events
 - ✅ `BehaviorEventEmitter` – like `BehaviorSubject`,  emits the last value to new subscribers 
 - ✅ RxJS-like operators – `filter`, `map`, `take`, `takeWhile` via `pipe()`
-- ✅ Fully typed and lightweight
+- ✅ Fully typed, lightweight, zero dependencies
 
 ## 📦 Installation
 
@@ -127,14 +127,18 @@ unsubscribeAll(): void
 BehaviorEventEmitter - extends EventEmitter by storing the most recent value. New subscribers will immediately receive the last emitted value upon subscribing.
 
 ```typeScript
-getValue(): T
+constructor(value: T)
+// Creates an emitter with an initial value.
+
+getValue(): T | undefined
 // Returns the most recently emitted value.
+```
 
-``` 
+If the current value is `undefined`, it is not sent to new subscribers; they wait for the next `emit()`.
 
-### IObservable 
+### IObservable
 
-IObservable - exposes a interface for subscribing to events 
+IObservable - exposes an interface for subscribing to events.
 
 ```typeScript
 subscribe(callback: (value: T) => void): ISubscription
@@ -186,11 +190,36 @@ emitter
 - Errors thrown by `predicate` / `project` propagate to the caller of `emit()`, exactly like errors thrown by a regular subscriber.
 - Each `subscribe()` on a derived stream creates exactly one subscription on the source emitter; unsubscribing (or `take` / `takeWhile` completing) removes it.
 
-### ISubscription 
+### OperatorFunction
+
+OperatorFunction - the type of every operator: a function that takes a source stream and returns a derived one. You can write your own operators and use them with `pipe()` alongside the built-in ones:
+
+```typeScript
+type OperatorFunction<T, R> = (source: IObservable<T>) => IObservable<R>;
+```
+
+```typeScript
+import { EventEmitter, OperatorFunction, take } from 'eonemitter';
+
+const emitter = new EventEmitter<number>();
+
+const double: OperatorFunction<number, number> = (source) => ({
+  subscribe: (callback) => source.subscribe((value) => callback(value * 2)),
+  subscribeOnce: (callback) => source.subscribeOnce((value) => callback(value * 2)),
+});
+
+emitter.asObservable().pipe(double, take(2)).subscribe(console.log);
+```
+
+### ISubscription
 
 ISubscription - represents a subscription to an event stream. Used to manually unsubscribe when needed.
 
 ```typeScript
-  unsubscribe(): void; 
-  // Cancels the subscription.
+unsubscribe(): void
+// Cancels the subscription.
 ```
+
+## 📝 Changelog
+
+See [CHANGELOG.md](https://github.com/StanislavDovhusha/event-emitter/blob/main/CHANGELOG.md) for the release history.

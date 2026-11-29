@@ -1,6 +1,6 @@
 {
   "name": "eonemitter",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "description": "Minimal and type-safe event emitter with optional behavior support.",
   "main": "./dist/index.js",
   "module": "./dist/index.mjs",
